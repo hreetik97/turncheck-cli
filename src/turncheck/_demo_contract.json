@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "id": "chat-contract",
+  "base_url": "http://127.0.0.1:8765",
+  "timeout_seconds": 5,
+  "max_response_bytes": 65536,
+  "headers": {
+    "Authorization": "Bearer {{env.ALPHA_TOKEN}}"
+  },
+  "steps": [
+    {
+      "id": "create-conversation",
+      "request": {"method": "POST", "path": "/v1/conversations", "body": {}},
+      "expect": {"status": 201, "format": "json", "assertions": [
+        {"pointer": "/json/id", "op": "type", "value": "string"}
+      ]},
+      "capture": {"conversation": "/json/id"}
+    },
+    {
+      "id": "stream-turn",
+      "request": {
+        "method": "POST",
+        "path": "/v1/conversations/{{var.conversation}}/messages",
+        "headers": {"Idempotency-Key": "check-{{run.id}}"},
+        "body": {"content": "hello from a contract check"}
+      },
+      "expect": {"status": 200, "format": "sse", "terminal_event": "done", "assertions": [
+        {"pointer": "/events", "op": "length", "value": 2},
+        {"pointer": "/events/0/event", "op": "eq", "value": "token"},
+        {"pointer": "/events/0/json/text", "op": "eq", "value": "acknowledged"},
+        {"pointer": "/events/1/json/turn_id", "op": "type", "value": "string"}
+      ]},
+      "capture": {"turn": "/events/1/json/turn_id"}
+    },
+    {
+      "id": "persisted-messages",
+      "request": {"method": "GET", "path": "/v1/conversations/{{var.conversation}}"},
+      "expect": {"status": 200, "format": "json", "assertions": [
+        {"pointer": "/json/id", "op": "eq", "value": "{{var.conversation}}"},
+        {"pointer": "/json/messages", "op": "length", "value": 2},
+        {"pointer": "/json/messages/0/role", "op": "eq", "value": "user"},
+        {"pointer": "/json/messages/1/role", "op": "eq", "value": "assistant"},
+        {"pointer": "/json/messages/1/turn_id", "op": "eq", "value": "{{var.turn}}"}
+      ]}
+    },
+    {
+      "id": "replay-same-key",
+      "request": {
+        "method": "POST",
+        "path": "/v1/conversations/{{var.conversation}}/messages",
+        "headers": {"Idempotency-Key": "check-{{run.id}}"},
+        "body": {"content": "hello from a contract check"}
+      },
+      "expect": {"status": 200, "format": "sse", "terminal_event": "done", "assertions": [
+        {"pointer": "/events/1/json/turn_id", "op": "eq", "value": "{{var.turn}}"}
+      ]}
+    },
+    {
+      "id": "reject-key-conflict",
+      "request": {
+        "method": "POST",
+        "path": "/v1/conversations/{{var.conversation}}/messages",
+        "headers": {"Idempotency-Key": "check-{{run.id}}"},
+        "body": {"content": "a changed message"}
+      },
+      "expect": {"status": 409, "format": "json", "assertions": [
+        {"pointer": "/json/error", "op": "eq", "value": "idempotency_conflict"}
+      ]}
+    },
+    {
+      "id": "deny-other-tenant",
+      "request": {
+        "method": "GET",
+        "path": "/v1/conversations/{{var.conversation}}",
+        "headers": {"Authorization": "Bearer {{env.BETA_TOKEN}}"}
+      },
+      "expect": {"status": 404, "format": "json", "assertions": [
+        {"pointer": "/json/messages", "op": "absent"}
+      ]}
+    },
+    {
+      "id": "confirm-no-duplicate",
+      "request": {"method": "GET", "path": "/v1/conversations/{{var.conversation}}"},
+      "expect": {"status": 200, "format": "json", "assertions": [
+        {"pointer": "/json/messages", "op": "length", "value": 2},
+        {"pointer": "/json/messages/1/content", "op": "eq", "value": "acknowledged"}
+      ]}
+    }
+  ]
+}

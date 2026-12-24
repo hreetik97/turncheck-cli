@@ -78,3 +78,22 @@ Optional object mapping unique variable names to response pointers (at most 50 p
 ```
 
 Status is passed/failed, HTTP status is omitted on transport errors. Failure codes and one-based assertion/capture positions locate a contract problem without leaking request data, response content, or secrets. Reports contain no observed values beyond HTTP status, timings and public IDs. CLI exit codes remain the authoritative success/failure signal.
+
+
+### Portable HTML report
+
+Use `turncheck check scenario.json --html-report report.html` to write an
+offline HTML projection of the same report. It includes overall status, pass,
+fail and not-run counts, and executed step rows with public step ID, HTTP
+status (or not available), duration, failure codes and one-based assertion or
+capture indices. It is responsive, keyboard-readable, and uses local inline
+styles only. No scripts, external assets, payloads, URLs, headers, observed
+values, expected values, or raw errors are embedded.
+
+`--html-report` and `--report` can be used together with either stdout format.
+All destinations must be distinct from the input scenario and from each other,
+including resolved paths and existing file aliases. Parent directories must
+exist. Obvious destination conflicts and invalid locations are rejected before
+HTTP execution. Each report file is individually replaced atomically; if an
+I/O error occurs after execution, the command returns 2 and another requested
+report may already have been written. Keep all scenario/step IDs public.

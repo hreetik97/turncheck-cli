@@ -17,3 +17,7 @@ Contributions should keep Turncheck focused: small deterministic contract checks
 Avoid new dependencies and abstractions unless there is a clear benefit. Redact all tokens, payloads, customer names, and internal service URLs from issues and example scenarios. For a security issue follow the private reporting guidance in SECURITY.md rather than posting an exploit publicly.
 
 There is no contribution agreement beyond submitting your own work under the project's MIT license. Do not submit code you lack the rights to share.
+
+The demo reuses the teaching fixture and ships its own copy of the editable
+example contract. Keep `examples/chat-contract.json` and
+`src/turncheck/_demo_contract.json` identical; an integration check enforces this.

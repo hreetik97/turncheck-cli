@@ -20,7 +20,14 @@ Turncheck does not know your service's persistence or authorization semantics. Y
 
 ## Install
 
-Python 3.10 or newer. Clone the repository and install locally:
+Python 3.10 or newer. Install the pinned release and try the offline demo:
+
+```sh
+python -m pip install https://github.com/hreetik97/turncheck-cli/releases/download/v0.2.0/turncheck_cli-0.2.0-py3-none-any.whl
+turncheck demo
+```
+
+Or clone the repository and install locally:
 
 ```sh
 git clone https://github.com/hreetik97/turncheck-cli.git
@@ -32,6 +39,29 @@ turncheck --version
 ```
 
 Run without installing, from the checkout: `PYTHONPATH=src python -m turncheck --help`.
+
+## Try it in one command
+
+After installation, run:
+
+```sh
+turncheck demo
+```
+
+The demo starts its own disposable, in-memory HTTP fixture on an available
+loopback port and runs the real seven-step conversation contract below. It then
+deliberately changes the expected durable message count to 99 and demonstrates
+that the runner catches the wrong assertion at step 3 and stops. A successful
+demo ends with `DEMO PASSED`; the second control's visible `FAIL` is intentional.
+Exit 0 means both the seven-step pass and the exact expected failure were observed.
+No setup, API keys, model requests, or external network is required. Each run
+generates its own synthetic identities, ignores caller credentials, and shuts
+down its fixture before returning. No report or state files are left behind.
+
+![Actual Turncheck demo output: seven positive checks pass and the deliberately broken durable-message count fails at step three.](docs/demo.png)
+
+Want to edit the contract and see each request yourself? Follow the manual
+example below.
 
 ## Try a real seven-step conversation
 
@@ -105,14 +135,25 @@ Use only an origin and endpoints you are authorized to test, and disposable test
 turncheck validate scenario.json
 turncheck validate scenario.json --base-url http://127.0.0.1:8765
 turncheck check scenario.json --base-url https://your-staging-origin.example
-turncheck check scenario.json --json --report report.json
+turncheck check scenario.json --json --report report.json --html-report report.html
 ```
 
+- `demo` runs the bundled offline success and failure controls against a fresh loopback fixture.
 - `validate` checks structure and reference order without accessing the network. It permits unset secret environment variables so the contract can be linted even without credentials.
 - `check` validates environment values before requesting anything, then executes sequentially.
 - `--base-url` overrides the one static origin for all steps.
 - `--json` prints the value-free report instead of human-readable output. `--report` also writes a JSON file atomically.
+- `--html-report` writes a self-contained, responsive HTML report from the same value-free data. Open the file in a browser or share it as a CI artifact; no server, scripts, remote fonts, or network access are required.
 - Exit **0**: success; **1**: API/transport/contract failure; **2**: configuration or report output failure.
+
+HTML reports show overall status, passed/failed/not-run counts, executed step
+IDs, HTTP status (or not available), duration, and indexed failure codes.
+They intentionally omit every request and response value, including URLs,
+headers, payloads, captures, and expected/actual assertion values. Keep
+scenario and step IDs public. Reports are generated for passing or failing
+contracts; invalid configuration is rejected before requests or report output.
+JSON and HTML paths must be distinct from the input and each other. Each file
+is replaced atomically on its own; an output error returns exit 2.
 
 A failure reports the step ID, HTTP status if available, and a reason such as `assertion_failed #2`, `status_mismatch`, `sse_terminal`, `timeout`, or `response_too_large`. Assertions and captures are indexed from one.
 
@@ -167,7 +208,7 @@ Turncheck parses event framing rather than assuming one HTTP chunk equals one ev
 {"status": 200, "format": "sse", "terminal_event": "message", "terminal_data": "[DONE]"}
 ```
 
-Both event name and optional data sentinel are matched exactly. Streams must close the HTTP response after completion. Infinite subscription streams, automatic SSE reconnect, WebSockets, compression decoding, event timing assertions, and tool-call-specific protocols are not supported in v0.1.
+Both event name and optional data sentinel are matched exactly. Streams must close the HTTP response after completion. Infinite subscription streams, automatic SSE reconnect, WebSockets, compression decoding, event timing assertions, and tool-call-specific protocols are not supported in this alpha.
 
 For an existing **local OpenAI-compatible chat completions server**, adapt
 [`examples/chat-completions-contract.json`](examples/chat-completions-contract.json).
@@ -181,7 +222,7 @@ without issuing a paid or external model request:
 turncheck validate examples/chat-completions-contract.json
 ```
 
-Read the full [scenario format](docs/scenario.md) for bounds and schema details.
+Read the full [scenario format](docs/scenario.md) for bounds and schema details. A [staging CI guide](https://github.com/hreetik97/turncheck-cli/issues/3) is planned and open to contribution.
 
 ## Safe by default, not a sandbox
 
@@ -203,6 +244,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## Release scope
 
-**v0.1.0 (alpha)** focuses on the reproducible HTTP contract workflow above. It does not generate scenarios automatically, judge model quality, perform concurrency/load testing, manage auth refresh, poll eventually consistent resources, validate OpenAPI, run browsers, or perform rollback. These are separate responsibilities.
+**v0.2.0 (alpha)** focuses on the reproducible HTTP contract workflow above. It does not generate scenarios automatically, judge model quality, perform concurrency/load testing, manage auth refresh, poll eventually consistent resources, validate OpenAPI, run browsers, or perform rollback. These are separate responsibilities.
 
 Licensed under the [MIT License](LICENSE).

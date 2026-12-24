@@ -29,21 +29,47 @@ def parser():
         if name == "check":
             command.add_argument("--json", action="store_true", help="Print value-free JSON report")
             command.add_argument("--report", type=Path, help="Also write a value-free JSON report atomically")
+            command.add_argument("--html-report", type=Path, help="Also write a portable value-free HTML report atomically")
+    subs.add_parser("demo", help="Run a disposable offline chat contract and expected failing control")
     return root
 
 
-def write_report(path, report):
+def check_report_paths(scenario, *outputs):
+    """Reject obvious invalid and aliased destinations before any API request."""
+    paths = [scenario]
+    for path in outputs:
+        if path is None:
+            continue
+        try:
+            if not path.parent.is_dir() or (path.exists() and not path.is_file()):
+                raise ConfigError("report: output requires an existing directory and a regular file location")
+            if path.is_symlink() and not path.exists():
+                raise ConfigError("report: dangling output symlink")
+            for other in paths:
+                if (path.resolve() == other.resolve()
+                        or (path.exists() and other.exists() and path.samefile(other))):
+                    raise ConfigError("report: outputs must be distinct from the input scenario and each other")
+        except (OSError, RuntimeError):
+            raise ConfigError("report: unable to resolve output path") from None
+        paths.append(path)
+
+
+def write_output(path, text):
+    """Each report file is replaced atomically, independently of other reports."""
     tmp = None
     try:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
                                          prefix=".turncheck-", delete=False) as stream:
             tmp = Path(stream.name)
-            json.dump(report, stream, indent=2)
-            stream.write("\n")
+            stream.write(text)
         os.replace(tmp, path)
     finally:
         if tmp is not None and tmp.exists():
             tmp.unlink()
+
+
+def write_report(path, report):
+    write_output(path, json.dumps(report, indent=2) + "\n")
 
 
 def print_report(report):
@@ -62,13 +88,16 @@ def print_report(report):
 
 def main(argv=None):
     args = parser().parse_args(argv)
+    if args.command == "demo":
+        # Imported lazily: ordinary checks do not load the teaching fixture.
+        from .demo import run_demo
+        return run_demo(print_report)
     try:
         spec = load_scenario(args.scenario, args.base_url, check_env=args.command == "check")
         if args.command == "validate":
             print(f"VALID: {spec['id']} ({len(spec['steps'])} ordered steps)")
             return 0
-        if args.report is not None and args.report.resolve() == args.scenario.resolve():
-            raise ConfigError("report: cannot overwrite the input scenario")
+        check_report_paths(args.scenario, args.report, args.html_report)
     except (ConfigError, OSError, RecursionError) as error:
         # ConfigError messages refer only to schema fields, not original values.
         print(f"Configuration error: {error if isinstance(error, ConfigError) else 'invalid input'}", file=sys.stderr)
@@ -77,6 +106,13 @@ def main(argv=None):
     if args.report is not None:
         try:
             write_report(args.report, report)
+        except OSError:
+            print("Report error: unable to write requested output", file=sys.stderr)
+            return 2
+    if args.html_report is not None:
+        try:
+            from .html_report import render_html
+            write_output(args.html_report, render_html(report))
         except OSError:
             print("Report error: unable to write requested output", file=sys.stderr)
             return 2

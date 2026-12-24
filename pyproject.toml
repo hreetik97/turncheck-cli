@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "turncheck-cli"
-version = "0.1.0"
+version = "0.2.0"
 description = "Deterministic, stateful HTTP and SSE contract checks for conversational agents"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -34,3 +34,6 @@ turncheck = "turncheck.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+turncheck = ["_demo_contract.json"]
