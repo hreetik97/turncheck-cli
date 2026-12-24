@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "id": "local-stream-contract",
+  "base_url": "http://127.0.0.1:8000",
+  "timeout_seconds": 30,
+  "headers": {"Authorization": "Bearer {{env.LOCAL_API_TOKEN}}"},
+  "steps": [
+    {
+      "id": "stream-completion",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "{{env.LOCAL_MODEL}}",
+          "messages": [{"role": "user", "content": "Say ready."}],
+          "stream": true,
+          "max_tokens": 32
+        }
+      },
+      "expect": {
+        "status": 200,
+        "format": "sse",
+        "terminal_event": "message",
+        "terminal_data": "[DONE]",
+        "assertions": [
+          {"pointer": "/events/0/event", "op": "eq", "value": "message"},
+          {"pointer": "/events/0/json/choices", "op": "type", "value": "array"}
+        ]
+      }
+    }
+  ]
+}

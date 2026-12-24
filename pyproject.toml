@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "turncheck-cli"
+version = "0.1.0"
+description = "Deterministic, stateful HTTP and SSE contract checks for conversational agents"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["agent-testing", "api-testing", "sse", "contract-testing", "cli"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Testing",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/hreetik97/turncheck-cli"
+Repository = "https://github.com/hreetik97/turncheck-cli"
+Issues = "https://github.com/hreetik97/turncheck-cli/issues"
+
+[project.scripts]
+turncheck = "turncheck.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
