@@ -222,7 +222,7 @@ without issuing a paid or external model request:
 turncheck validate examples/chat-completions-contract.json
 ```
 
-Read the full [scenario format](docs/scenario.md) for bounds and schema details. A [staging CI guide](https://github.com/hreetik97/turncheck-cli/issues/3) is planned and open to contribution.
+Read the full [scenario format](docs/scenario.md) for bounds and schema details. See the [staging CI guide](docs/staging-ci.md) for a GitHub Actions workflow and failure diagnostics.
 
 ## Safe by default, not a sandbox
 
